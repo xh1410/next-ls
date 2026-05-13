@@ -5,8 +5,19 @@ defmodule NextLS.Application do
 
   use Application
 
+  @loopback_address "127.0.0.1"
+  @loopback_interface {127, 0, 0, 1}
+
+  @doc false
+  def configure_distribution do
+    System.put_env("ERL_EPMD_ADDRESS", @loopback_address)
+    Application.put_env(:kernel, :inet_dist_use_interface, @loopback_interface)
+  end
+
   @impl true
   def start(_type, _args) do
+    configure_distribution()
+
     if Application.get_env(:next_ls, :otel, false) do
       NextLS.OpentelemetrySchematic.setup()
       NextLS.OpentelemetryGenLSP.setup()

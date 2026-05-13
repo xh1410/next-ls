@@ -9,6 +9,11 @@ defmodule NextLs.RuntimeTest do
 
   @moduletag :tmp_dir
 
+  test "runtime distribution is bound to loopback" do
+    assert ["--erl", "-kernel inet_dist_use_interface {127,0,0,1}" | _] =
+             Runtime.runtime_erl_args()
+  end
+
   setup %{tmp_dir: tmp_dir} do
     File.write!(Path.join(tmp_dir, "mix.exs"), mix_exs())
     File.mkdir_p!(Path.join(tmp_dir, "lib"))

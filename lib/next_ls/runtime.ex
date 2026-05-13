@@ -3,6 +3,7 @@ defmodule NextLS.Runtime do
   use GenServer
 
   @env Mix.env()
+  @loopback_distribution_args ["--erl", "-kernel inet_dist_use_interface {127,0,0,1}"]
   defguardp is_ready(state) when is_map_key(state, :node)
 
   def start_link(opts) do
@@ -53,6 +54,16 @@ defmodule NextLS.Runtime do
 
   def boot(supervisor, opts) do
     DynamicSupervisor.start_child(supervisor, {NextLS.Runtime.Supervisor, opts})
+  end
+
+  @doc false
+  def runtime_erl_args do
+    @loopback_distribution_args ++
+      if @env == :test do
+        ["--erl", "-kernel prevent_overlapping_partitions false"]
+      else
+        []
+      end
   end
 
   def stop(supervisor, pid) do
@@ -146,6 +157,7 @@ defmodule NextLS.Runtime do
             {~c"MIX_ENV", ~c"#{mix_env}"},
             {~c"MIX_TARGET", ~c"#{mix_target}"},
             {~c"MIX_BUILD_ROOT", ~c".elixir-tools/_build"},
+            {~c"ERL_EPMD_ADDRESS", ~c"127.0.0.1"},
             {~c"ROOTDIR", false},
             {~c"BINDIR", false},
             {~c"RELEASE_ROOT", false},
@@ -165,11 +177,7 @@ defmodule NextLS.Runtime do
 
         args =
           [elixir_exe] ++
-            if @env == :test do
-              ["--erl", "-kernel prevent_overlapping_partitions false"]
-            else
-              []
-            end ++
+            runtime_erl_args() ++
             [
               "--no-halt",
               "--sname",
